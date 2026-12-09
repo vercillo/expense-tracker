@@ -1,0 +1,122 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administração | Expense Tracker</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Painel administrativo</h1>
+                <p>Gerencie os usuários da plataforma.</p>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-avatar">
+                    {{ request.user.username|first|upper }}
+                </div>
+                <span>Administrador</span>
+            </div>
+        </header>
+
+        <section class="dashboard-content">
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Usuários cadastrados</p>
+                    <h2>{{ total_users }}</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Contas ativas</p>
+                    <h2>{{ active_users }}</h2>
+                </div>
+
+            </div>
+
+            <section class="transactions-section">
+
+                <div class="section-header">
+                    <h2>Usuários cadastrados</h2>
+                </div>
+
+                <div class="transactions-list">
+
+                    {% for user in users %}
+
+                        <div class="transaction-item">
+
+                            <div class="transaction-info">
+                                <div class="transaction-icon">
+                                    {{ user.first_name|default:user.username|first|upper }}
+                                </div>
+
+                                <div>
+                                    <h3>
+                                        {{ user.first_name }}
+                                        {{ user.last_name }}
+                                    </h3>
+
+                                    <p>{{ user.email }}</p>
+
+                                    <small>
+                                        Cadastro:
+                                        {{ user.date_joined|date:"d/m/Y" }}
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="transaction-details">
+
+                                {% if user.is_active %}
+                                    <span class="status completed">
+                                        Ativo
+                                    </span>
+                                {% else %}
+                                    <span class="status pending">
+                                        Inativo
+                                    </span>
+                                {% endif %}
+
+                                <a href="{% url 'admin_user_dashboard' user.id %}">
+                                    Visualizar painel →
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <p>Nenhum usuário cadastrado ainda.</p>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">Sair da conta</button>
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

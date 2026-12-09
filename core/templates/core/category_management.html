@@ -1,0 +1,97 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorias | Expense Tracker</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+<body>
+
+<main class="form-page">
+    <div class="form-card">
+
+        <a href="{% url 'dashboard' %}" class="back-link">
+            ← Voltar ao início
+        </a>
+
+        <h1>Minhas categorias</h1>
+        <p class="form-subtitle">
+            Organize suas entradas e despesas.
+        </p>
+
+        <section class="category-create">
+            <h3>Nova categoria</h3>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% for error in field.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="primary-button">
+                    + Criar categoria
+                </button>
+            </form>
+        </section>
+
+        <section class="category-list">
+
+            <h3>Categorias cadastradas</h3>
+
+            {% regroup categories by transaction_type as category_groups %}
+
+            {% for group in category_groups %}
+
+                <div class="category-group">
+
+                    {% if group.grouper == "income" %}
+                        <h4>💰 Entradas</h4>
+                    {% else %}
+                        <h4>💸 Despesas</h4>
+                    {% endif %}
+
+                    <div class="category-items">
+
+                        {% for category in group.list %}
+                            <div class="category-item">
+                                <span>{{ category.name }}</span>
+                            </div>
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <p class="empty-category">
+                    Você ainda não cadastrou nenhuma categoria.
+                </p>
+
+            {% endfor %}
+
+        </section>
+
+        <a href="{% url 'transaction_create' %}" class="secondary-link">
+            Ir para nova movimentação →
+        </a>
+
+    </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimentações | Expense Tracker</title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+<body>
+
+<main class="form-page">
+    <div class="form-card transaction-history">
+
+        <a href="{% url 'dashboard' %}" class="back-link">
+            ← Voltar ao início
+        </a>
+
+        <div class="history-heading">
+            <div>
+                <h1>Movimentações</h1>
+                <p class="form-subtitle">
+                    Consulte suas entradas e despesas.
+                </p>
+            </div>
+
+            <a href="{% url 'transaction_create' %}" class="primary-link">
+                + Nova movimentação
+            </a>
+        </div>
+
+        <div class="history-list">
+
+            {% for transaction in transactions %}
+
+                <div class="history-item">
+
+                    <div class="history-icon">
+                        {% if transaction.transaction_type == "income" %}
+                            💰
+                        {% else %}
+                            💸
+                        {% endif %}
+                    </div>
+
+                    <div class="history-info">
+
+                        <strong>
+                            {{ transaction.category.name|default:"Sem categoria" }}
+                        </strong>
+
+                        <span>
+                            {{ transaction.date|date:"d/m/Y" }}
+                        </span>
+
+                        <small>
+                            {% if transaction.status == "completed" %}
+                                Concluída
+                            {% else %}
+                                Pendente
+                            {% endif %}
+                        </small>
+
+                    </div>
+
+                    <div class="history-amount">
+
+                        {% if transaction.transaction_type == "income" %}
+                            <strong class="income-value">
+                                + R$ {{ transaction.amount|floatformat:2 }}
+                            </strong>
+                        {% else %}
+                            <strong class="expense-value">
+                                − R$ {{ transaction.amount|floatformat:2 }}
+                            </strong>
+                        {% endif %}
+
+                        <a
+                            href="{% url 'transaction_update' transaction.id %}"
+                            class="secondary-link"
+                        >
+                            ✏ Editar
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="empty-history">
+                    <span>🧾</span>
+                    <h3>Nenhuma movimentação ainda</h3>
+                    <p>Comece registrando sua primeira entrada ou despesa.</p>
+
+                    <a href="{% url 'transaction_create' %}" class="primary-link">
+                        Adicionar movimentação
+                    </a>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Entrar | Expense Tracker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: #eef6ff;
+            font-family: Arial, sans-serif;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 35px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 8px 30px rgba(80, 130, 180, 0.12);
+        }
+
+        h1 {
+            color: #315b85;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #8193a8;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #45627e;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 18px;
+            border: 1px solid #d8e6f5;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #83b9ef;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #83b9ef;
+            border: none;
+            border-radius: 9px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #68a5e4;
+        }
+
+        .errorlist {
+            color: #d9534f;
+            font-size: 13px;
+            padding-left: 18px;
+        }
+
+        .register-link {
+            margin-top: 22px;
+            text-align: center;
+            color: #8193a8;
+            font-size: 14px;
+        }
+
+        a {
+            color: #5598d7;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+    <h1>Bem-vindo de volta!</h1>
+
+    <p class="subtitle">
+        Entre na sua conta para acompanhar suas finanças.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        {% for field in form %}
+            <label for="{{ field.id_for_label }}">
+                {% if field.name == "username" %}
+                    Nome de usuário
+                {% else %}
+                    Senha
+                {% endif %}
+            </label>
+
+            {{ field }}
+
+            {{ field.errors }}
+        {% endfor %}
+
+        <button type="submit">
+            Entrar
+        </button>
+    </form>
+
+    <div class="register-link">
+        Ainda não tem uma conta?
+        <a href="{% url 'register' %}">Criar conta</a>
+    </div>
+
+</div>
+
+</body>
+</html>

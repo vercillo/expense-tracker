@@ -1,0 +1,244 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">₊</div>
+            <span>Expense Tracker</span>
+        </div>
+
+        <nav class="side-menu">
+            <a href="#" class="active">⌂ <span>Início</span></a>
+            <a href="{% url 'transaction_list' %}">⇄ <span>Movimentações</span></a>
+            <a href="#">▥ <span>Relatórios</span></a>
+            <a href="#">▣ <span>Contas recorrentes</span></a>
+            <a href="#">◎ <span>Orçamento</span></a>
+            <a href="#">☆ <span>Metas</span></a>
+            <a href="{% url 'category_management' %}">⚙ <span>Categorias</span></a>
+        </nav>
+
+
+        <div class="sidebar-logout">
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">
+                    ↪ <span>Sair da conta</span>
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Olá, {{ display_user.first_name|default:display_user.username }} 👋</h1>
+                <p>Seu dinheiro, sob controle.</p>
+            </div>
+
+            <div class="profile">
+                <span class="notification">♧</span>
+                <div class="avatar">
+                    {{ display_user.first_name|default:display_user.username|first|upper }}
+                </div>
+            </div>
+        </header>
+
+        {% if is_admin_view %}
+            <div class="admin-view-notice">
+                <p>
+                    Você está visualizando a conta de
+                    <strong>{{ display_user.get_full_name|default:display_user.username }}</strong>
+                    como administrador.
+                </p>
+
+                <a href="{% url 'admin_dashboard' %}">
+                    ← Voltar ao painel administrativo
+                </a>
+            </div>
+        {% endif %}
+
+        <!-- New transaction button -->
+        {% if not is_admin_view %}
+            <div class="dashboard-actions">
+                <a href="{% url 'transaction_create' %}" class="primary-link">
+                    + Nova movimentação
+                </a>
+            </div>
+        {% endif %}
+
+        <section class="dashboard-grid">
+
+            <div class="balance-card">
+                <div>
+                    <p class="card-label">Saldo disponível</p>
+                    <h2>R$ {{ balance|floatformat:2 }}</h2>
+                    <p class="positive">↗ 12% em relação ao mês passado</p>
+                </div>
+                <div class="wallet-icon">▰</div>
+            </div>
+
+            <div class="summary-card income">
+                <div class="summary-icon">↙</div>
+                <div>
+                    <p>Entradas</p>
+                    <h3>R$ {{ monthly_income|floatformat:2 }}</h3>
+                </div>
+            </div>
+
+            <div class="summary-card expenses">
+                <div class="summary-icon">↗</div>
+                <div>
+                    <p>Despesas</p>
+                    <h3>R$ {{ monthly_expenses|floatformat:2 }}</h3>
+                </div>
+            </div>
+
+            <section class="panel transactions">
+
+                <div class="panel-heading">
+                    <h3>Últimas movimentações</h3>
+
+                    {% if not is_admin_view %}
+                        <a href="{% url 'transaction_list' %}">
+                            Ver todas →
+                        </a>
+                    {% endif %}
+                </div>
+
+                {% for transaction in recent_transactions %}
+
+                    <div class="transaction">
+
+                        <div class="transaction-icon">
+                            {% if transaction.transaction_type == "income" %}
+                                💰
+                            {% else %}
+                                💸
+                            {% endif %}
+                        </div>
+
+                        <div class="transaction-info">
+
+                            <strong class="transaction-category">
+                                {{ transaction.category.name|default:"Sem categoria" }}
+                            </strong>
+
+                            <span class="transaction-meta">
+                                {{ transaction.date|date:"d/m/Y" }}
+                                ·
+                                {% if transaction.transaction_type == "income" %}
+                                    Receita
+                                {% else %}
+                                    Despesa
+                                {% endif %}
+                            </span>
+
+                        </div>
+
+                        {% if transaction.transaction_type == "income" %}
+                            <strong class="income-value">
+                                + R$ {{ transaction.amount|floatformat:2 }}
+                            </strong>
+                        {% else %}
+                            <strong class="expense-value">
+                                − R$ {{ transaction.amount|floatformat:2 }}
+                            </strong>
+                        {% endif %}
+
+                    </div>
+
+                {% empty %}
+
+                    <p>Você ainda não possui movimentações cadastradas.</p>
+
+                {% endfor %}
+
+            </section>
+
+            <section class="panel budget">
+
+                <div class="panel-heading">
+                    <h3>Seu orçamento mensal</h3>
+                    <a href="#">Detalhes →</a>
+                </div>
+
+                {% if monthly_budget > 0 %}
+
+                    <div class="budget-progress">
+
+                        <div
+                            class="progress-circle"
+                            style="background: conic-gradient(var(--blue-dark) {{ progress_percentage }}%, #E5F2FC 0);"
+                        >
+                            <span>{{ budget_percentage }}%</span>
+                        </div>
+
+                        <div>
+                            <strong>
+                                R$ {{ monthly_expenses|floatformat:2 }} gastos
+                            </strong>
+
+                            <p>
+                                de R$ {{ monthly_budget|floatformat:2 }}
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="progress-bar">
+                        <div
+                            class="progress-fill"
+                            style="width: {{ progress_percentage }}%;"
+                        ></div>
+                    </div>
+
+                    {% if budget_percentage > 100 %}
+                        <p class="budget-message">
+                            ⚠️ Você ultrapassou seu orçamento mensal.
+                        </p>
+                    {% else %}
+                        <p class="budget-message">
+                            ✨ Você está dentro do seu orçamento!
+                        </p>
+                    {% endif %}
+
+                {% else %}
+
+                    <p class="budget-message">
+                        Você ainda não definiu um orçamento para este mês.
+                    </p>
+
+                {% endif %}
+
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+<nav class="mobile-nav">
+    <a href="#" class="selected">⌂<span>Início</span></a>
+    <a href="{% url 'transaction_list' %}">⇄<span>Movimentações</span></a>
+    <a href="#">▥<span>Relatórios</span></a>
+    <a href="#">☰<span>Mais</span></a>
+</nav>
+
+</body>
+</html>

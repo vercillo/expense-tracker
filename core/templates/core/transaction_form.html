@@ -1,0 +1,77 @@
+ {% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        {% if is_edit %}Editar movimentação{% else %}Nova movimentação{% endif %} | Expense Tracker
+    </title>
+    <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+</head>
+<body>
+
+<main class="form-page">
+    <div class="form-card">
+
+        <a href="{% url 'transaction_list' %}" class="back-link">
+            ← Voltar para movimentações
+        </a>
+
+        <h1>
+            {% if is_edit %}
+                Editar movimentação
+            {% else %}
+                Nova movimentação
+            {% endif %}
+        </h1>
+
+        <p class="form-subtitle">
+            {% if is_edit %}
+                Atualize as informações da sua movimentação.
+            {% else %}
+                Registre uma entrada ou uma despesa.
+            {% endif %}
+        </p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                        <small class="field-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="primary-button">
+                {% if is_edit %}
+                    Salvar alterações
+                {% else %}
+                    Salvar movimentação
+                {% endif %}
+            </button>
+
+        </form>
+    </div>
+</main>
+
+</body>
+</html>
