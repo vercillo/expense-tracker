@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        {% if form.instance.pk %}Editar conta fixa{% else %}Nova conta fixa{% endif %}
+        | Expense Tracker
+    </title>
+
+    <style>
+        :root {
+            --blue: #B9DCFF;
+            --blue-dark: #3689CC;
+            --blue-light: #EAF5FF;
+            --navy: #173B5E;
+            --text-muted: #7890A8;
+            --red: #E87979;
+            --white: #FFFFFF;
+            --background: #F5F9FD;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 18px;
+            background: var(--background);
+            color: var(--navy);
+            font-family: Arial, sans-serif;
+        }
+
+        .page-container {
+            width: 100%;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 28px;
+            color: var(--blue-dark);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            margin: 0 0 28px;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .form-card {
+            padding: 30px;
+            background: var(--white);
+            border: 1px solid #E5EDF5;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(23, 59, 94, 0.05);
+        }
+
+        .form-field {
+            margin-bottom: 22px;
+        }
+
+        .form-field label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 14px;
+            border: 1px solid #DCE8F3;
+            border-radius: 9px;
+            background: white;
+            color: var(--navy);
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--blue-dark);
+            box-shadow: 0 0 0 3px rgba(54, 137, 204, 0.12);
+        }
+
+        .help-text {
+            display: block;
+            margin-top: 7px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .field-errors {
+            margin-top: 7px;
+            color: var(--red);
+            font-size: 13px;
+        }
+
+        .field-errors ul {
+            margin: 5px 0 0;
+            padding-left: 20px;
+        }
+
+        .form-errors {
+            margin-bottom: 20px;
+            padding: 14px;
+            border-radius: 9px;
+            background: #FFF0F0;
+            color: #B94C4C;
+            font-size: 14px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 13px 20px;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--blue-dark);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--blue-light);
+            color: var(--blue-dark);
+        }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 22px 14px;
+            }
+
+            .form-card {
+                padding: 22px 17px;
+            }
+
+            .form-actions {
+                flex-direction: column-reverse;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="page-container">
+
+        <a href="{% url 'recurring_bill_list' %}" class="back-link">
+            ← Voltar para contas fixas
+        </a>
+
+        <h1>
+            {% if form.instance.pk %}
+                Editar conta fixa
+            {% else %}
+                Nova conta fixa
+            {% endif %}
+        </h1>
+
+        <p class="subtitle">
+            Cadastre uma despesa recorrente para acompanhar seus próximos vencimentos.
+        </p>
+
+        <section class="form-card">
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="form-field">
+                    <label for="{{ form.description.id_for_label }}">
+                        Nome da conta
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="field-errors">{{ form.description.errors }}</div>
+                    {% endif %}
+                    <span class="help-text">
+                        Ex.: Conta de luz, Internet, Aluguel, Netflix.
+                    </span>
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.amount.id_for_label }}">
+                        Valor (R$)
+                    </label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}
+                        <div class="field-errors">{{ form.amount.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.category.id_for_label }}">
+                        Categoria
+                    </label>
+                    {{ form.category }}
+                    {% if form.category.errors %}
+                        <div class="field-errors">{{ form.category.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.frequency.id_for_label }}">
+                        Frequência
+                    </label>
+                    {{ form.frequency }}
+                    {% if form.frequency.errors %}
+                        <div class="field-errors">{{ form.frequency.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.start_date.id_for_label }}">
+                        Vencimento
+                    </label>
+                    {{ form.start_date }}
+                    {% if form.start_date.errors %}
+                        <div class="field-errors">{{ form.start_date.errors }}</div>
+                    {% endif %}
+                    <span class="help-text">
+                        Informe o próximo vencimento. O aplicativo calculará os seguintes automaticamente.
+                    </span>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{% url 'recurring_bill_list' %}" class="btn btn-secondary">
+                        Cancelar
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        {% if form.instance.pk %}
+                            Salvar alterações
+                        {% else %}
+                            Cadastrar conta
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </main>
+</body>
+</html>

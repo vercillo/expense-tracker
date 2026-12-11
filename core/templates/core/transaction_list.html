@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -6,7 +7,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Movimentações | Expense Tracker</title>
     <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+
+    <style>
+        .history-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .history-actions form {
+            margin: 0;
+        }
+
+        .history-actions .delete-button {
+            padding: 0;
+            border: none;
+            background: none;
+            color: #D65C5C;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .history-actions .delete-button:hover {
+            color: #A83232;
+            text-decoration: underline;
+        }
+
+        .history-alert {
+            margin: 18px 0;
+            padding: 13px 16px;
+            border-radius: 10px;
+            background: #EAF5FF;
+            color: #173B5E;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .history-actions {
+                justify-content: flex-start;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
 <main class="form-page">
@@ -28,6 +76,14 @@
                 + Nova movimentação
             </a>
         </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="history-alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
 
         <div class="history-list">
 
@@ -75,12 +131,28 @@
                             </strong>
                         {% endif %}
 
-                        <a
-                            href="{% url 'transaction_update' transaction.id %}"
-                            class="secondary-link"
-                        >
-                            ✏ Editar
-                        </a>
+                        <div class="history-actions">
+
+                            <a
+                                href="{% url 'transaction_update' transaction.id %}"
+                                class="secondary-link"
+                            >
+                                ✏ Editar
+                            </a>
+
+                            <form
+                                method="post"
+                                action="{% url 'transaction_delete' transaction.id %}"
+                                onsubmit="return confirm('Tem certeza de que deseja excluir esta movimentação? Esta ação não poderá ser desfeita.');"
+                            >
+                                {% csrf_token %}
+
+                                <button type="submit" class="delete-button">
+                                    🗑 Excluir
+                                </button>
+                            </form>
+
+                        </div>
 
                     </div>
 

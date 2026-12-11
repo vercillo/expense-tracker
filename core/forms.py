@@ -3,7 +3,7 @@ from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import Transaction, Category
+from .models import Transaction, Category, RecurringBill
 
 
 class RegisterForm(UserCreationForm):
@@ -56,7 +56,6 @@ class RegisterForm(UserCreationForm):
         user.last_name = self.cleaned_data["last_name"]
         user.email = self.cleaned_data["email"]
 
-        # Public registrations must never create administrators.
         user.is_staff = False
         user.is_superuser = False
         user.is_active = True
@@ -112,13 +111,9 @@ class TransactionForm(forms.ModelForm):
 
         self.user = user
 
-        # IMPORTANT:
-        # Set the transaction owner before model validation.
         if self.user is not None:
             self.instance.user = self.user
 
-        # Users can only select their own categories.
-        if self.user is not None:
             self.fields["category"].queryset = (
                 Category.objects.filter(
                     user=self.user
@@ -156,15 +151,14 @@ class TransactionForm(forms.ModelForm):
         return cleaned_data
 
     def save(self, commit=True):
-        transaction = super().save(commit=False)
+        transaction_record = super().save(commit=False)
 
-        # Always enforce the logged-in user as the transaction owner.
-        transaction.user = self.user
+        transaction_record.user = self.user
 
         if commit:
-            transaction.save()
+            transaction_record.save()
 
-        return transaction
+        return transaction_record
 
 
 class CategoryForm(forms.ModelForm):
@@ -216,3 +210,97 @@ class CategoryForm(forms.ModelForm):
             category.save()
 
         return category
+
+
+class RecurringBillForm(forms.ModelForm):
+
+    class Meta:
+        model = RecurringBill
+
+        fields = [
+            "description",
+            "category",
+            "amount",
+            "frequency",
+            "start_date",
+        ]
+
+        widgets = {
+            "description": forms.TextInput(attrs={
+                "placeholder": "Ex.: Conta de luz, Internet, Aluguel..."
+            }),
+            "amount": forms.NumberInput(attrs={
+                "step": "0.01",
+                "min": "0.01",
+                "placeholder": "0,00",
+            }),
+            "start_date": forms.DateInput(attrs={
+                "type": "date"
+            }),
+        }
+
+        labels = {
+            "description": "Nome da conta",
+            "category": "Categoria",
+            "amount": "Valor (R$)",
+            "frequency": "Frequência",
+            "start_date": "Vencimento",
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.user = user
+
+        if self.user is not None:
+            self.instance.user = self.user
+
+            self.fields["category"].queryset = (
+                Category.objects.filter(
+                    user=self.user,
+                    transaction_type=Category.EXPENSE,
+                ).order_by("name")
+            )
+        else:
+            self.fields["category"].queryset = Category.objects.none()
+
+        self.fields["category"].required = True
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        category = cleaned_data.get("category")
+
+        if self.user is None:
+            raise forms.ValidationError(
+                "Não foi possível identificar o usuário."
+            )
+
+        if category:
+            if category.user_id != self.user.id:
+                self.add_error(
+                    "category",
+                    "Categoria inválida."
+                )
+
+            elif category.transaction_type != Category.EXPENSE:
+                self.add_error(
+                    "category",
+                    "Contas fixas precisam de uma categoria de despesa."
+                )
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        bill = super().save(commit=False)
+
+        bill.user = self.user
+
+        # Always synchronize the next due date with the date
+        # selected in the form, including when editing.
+        bill.next_due_date = bill.start_date
+
+        if commit:
+            bill.save()
+
+        return bill

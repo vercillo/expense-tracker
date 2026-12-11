@@ -1,68 +1,574 @@
 
-{% load static %}
+{% load static l10n %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#EAF5FF">
     <title>Expense Tracker</title>
 
     <link rel="stylesheet" href="{% static 'core/css/style.css' %}">
+
+    <style>
+        /* DASHBOARD GRID */
+        .dashboard-grid {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) !important;
+            grid-template-areas:
+                "balance chart"
+                "summary chart"
+                "category bills"
+                "transactions budget" !important;
+            gap: 15px !important;
+            align-items: stretch !important;
+        }
+
+        .balance-card { grid-area: balance !important; }
+        .chart-panel { grid-area: chart !important; }
+
+        .summary-group {
+            grid-area: summary !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 13px !important;
+        }
+
+        .category-panel { grid-area: category !important; }
+        .bills-panel { grid-area: bills !important; }
+        .transactions-panel { grid-area: transactions !important; }
+        .budget-panel { grid-area: budget !important; }
+
+        .summary-group .summary-card { min-width: 0; }
+
+        /* CATEGORY BREAKDOWN */
+        .category-breakdown {
+            display: grid;
+            grid-template-columns:
+                minmax(115px, 0.9fr)
+                minmax(0, 1fr)
+                minmax(85px, auto)
+                minmax(38px, auto);
+            align-items: center;
+            gap: 12px;
+            padding: 20px 4px 8px;
+        }
+
+        .category-chart-side {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .category-donut {
+            width: 150px;
+            height: 150px;
+            max-width: 100%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            position: relative;
+            background: #EAF5FF;
+        }
+
+        .category-donut::before {
+            content: "";
+            position: absolute;
+            width: 68%;
+            height: 68%;
+            border-radius: 50%;
+            background: #FFFFFF;
+        }
+
+        .donut-center {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .donut-center strong {
+            color: #173B5E;
+            font-size: clamp(13px, 1.25vw, 18px);
+            font-weight: 750;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+
+        .donut-center span {
+            color: #7890A8;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        /* CATEGORY COLUMNS */
+        .category-legend,
+        .category-amounts,
+        .category-percentages {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 15px;
+            min-width: 0;
+            height: 100%;
+        }
+
+        .category-legend-item,
+        .category-amount,
+        .category-percentage {
+            display: flex;
+            align-items: center;
+            min-height: 16px;
+            box-sizing: border-box;
+            line-height: 16px;
+        }
+
+        .category-legend-item {
+            gap: 9px;
+            min-width: 0;
+            color: #45617C;
+            font-size: 12px;
+            font-weight: 550;
+        }
+
+        .category-legend-item span:last-child {
+            overflow-wrap: anywhere;
+        }
+
+        .category-color-dot {
+            width: 9px;
+            height: 9px;
+            min-width: 9px;
+            border-radius: 50%;
+        }
+
+        /* AMOUNTS */
+        .category-amounts {
+            align-items: stretch;
+        }
+
+        .category-amount {
+            justify-content: flex-end;
+            color: #45617C;
+            font-size: 11px;
+            font-weight: 650;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        /* PERCENTAGES */
+        .category-percentages {
+            align-items: stretch;
+        }
+
+        .category-percentage {
+            justify-content: flex-end;
+            color: #173B5E;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            text-align: right;
+        }
+
+        .category-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 22px 12px;
+            color: #7890A8;
+        }
+
+        .category-empty strong {
+            display: block;
+            color: #45617C;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .category-empty p {
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        /* UPCOMING BILLS */
+        .bills-list {
+            display: flex;
+            flex-direction: column;
+            margin-top: 10px;
+        }
+
+        .bill-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid #EDF3F8;
+        }
+
+        .bill-row:last-child {
+            border-bottom: none;
+        }
+
+        .bill-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: #EAF5FF;
+            color: #3689CC;
+            font-size: 21px;
+        }
+
+        .bill-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .bill-info strong {
+            display: block;
+            color: #173B5E;
+            font-size: 13px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        .bill-info small {
+            display: block;
+            margin-top: 5px;
+            color: #7890A8;
+            font-size: 11px;
+        }
+
+        .bill-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .bill-amount {
+            color: #173B5E;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .bill-payment-form {
+            display: flex;
+            align-items: center;
+            margin: 0;
+        }
+
+        .bill-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 21px;
+            height: 21px;
+            min-width: 21px;
+            border: 2px solid #B9CDE0;
+            border-radius: 6px;
+            background: #FFFFFF;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .bill-checkbox:checked {
+            background: #3689CC;
+            border-color: #3689CC;
+        }
+
+        .bill-checkbox:checked::after {
+            content: "✓";
+            position: absolute;
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 700;
+            left: 3px;
+            top: -1px;
+        }
+
+        .bill-checkbox:hover {
+            border-color: #3689CC;
+        }
+
+        .bill-checkbox:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .bill-empty {
+            text-align: center;
+            padding: 28px 12px;
+            color: #7890A8;
+        }
+
+        .bill-empty-icon {
+            width: 46px;
+            height: 46px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 12px;
+            border-radius: 14px;
+            background: #EAF5FF;
+            color: #3689CC;
+            font-size: 23px;
+        }
+
+        .bill-empty strong {
+            display: block;
+            color: #45617C;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .bill-empty p {
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        /* GOALS */
+        .goal-content {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px 0;
+        }
+
+        .goal-icon {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+            color: #3689CC;
+            background: #EAF5FF;
+            font-size: 27px;
+        }
+
+        .goal-info { min-width: 0; }
+
+        .goal-info strong {
+            color: #102F55;
+            font-size: 13px;
+        }
+
+        .goal-info p {
+            margin-top: 5px;
+            color: #7890A8;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .goal-button {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px;
+            border-radius: 9px;
+            color: #3689CC;
+            background: #EAF5FF;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .goal-button:hover { background: #D8ECFF; }
+
+        /* TABLET AND MOBILE */
+        @media (max-width: 800px) {
+            .dashboard-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+                grid-template-areas:
+                    "balance"
+                    "summary"
+                    "chart"
+                    "category"
+                    "bills"
+                    "transactions"
+                    "budget" !important;
+            }
+
+            .summary-group {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+
+            .category-breakdown {
+                grid-template-columns:
+                    minmax(95px, 0.8fr)
+                    minmax(0, 1fr)
+                    minmax(78px, auto)
+                    minmax(35px, auto);
+                gap: 8px;
+            }
+
+            .category-donut {
+                width: 115px;
+                height: 115px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .category-breakdown {
+                grid-template-columns:
+                    minmax(75px, 0.75fr)
+                    minmax(0, 1fr)
+                    minmax(68px, auto)
+                    minmax(32px, auto);
+                gap: 6px;
+            }
+
+            .category-donut {
+                width: 90px;
+                height: 90px;
+            }
+
+            .category-legend,
+            .category-amounts,
+            .category-percentages {
+                gap: 13px;
+            }
+
+            .category-legend-item,
+            .category-amount,
+            .category-percentage {
+                font-size: 9px;
+                line-height: 16px;
+            }
+
+            .category-color-dot {
+                width: 7px;
+                height: 7px;
+                min-width: 7px;
+            }
+
+            .donut-center strong {
+                font-size: 10px;
+            }
+
+            .bill-row {
+                gap: 9px;
+            }
+
+            .bill-icon {
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+                font-size: 18px;
+            }
+
+            .bill-right {
+                gap: 8px;
+            }
+
+            .bill-amount {
+                font-size: 12px;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
 <div class="app-layout">
 
+    <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
 
-        <div class="brand">
-            <div class="brand-icon">₊</div>
-            <span>Expense Tracker</span>
-        </div>
+        <a href="{% url 'dashboard' %}" class="brand">
+            <span class="brand-icon">▰</span>
+            <span>Expense<br>Tracker</span>
+        </a>
 
         <nav class="side-menu">
-            <a href="#" class="active">⌂ <span>Início</span></a>
-            <a href="{% url 'transaction_list' %}">⇄ <span>Movimentações</span></a>
-            <a href="#">▥ <span>Relatórios</span></a>
-            <a href="#">▣ <span>Contas recorrentes</span></a>
-            <a href="#">◎ <span>Orçamento</span></a>
-            <a href="#">☆ <span>Metas</span></a>
-            <a href="{% url 'category_management' %}">⚙ <span>Categorias</span></a>
+
+            <a href="{% url 'dashboard' %}" class="active">
+                <span class="nav-icon">⌂</span>
+                <span>Início</span>
+            </a>
+
+            <a href="{% url 'recurring_bill_list' %}">
+                <span class="nav-icon">▣</span>
+                <span>Contas fixas</span>
+            </a>
+
+            <a href="{% url 'transaction_list' %}">
+                <span class="nav-icon">⇄</span>
+                <span>Movimentações</span>
+            </a>
+
+            <a href="#">
+                <span class="nav-icon">▥</span>
+                <span>Relatórios</span>
+            </a>
+
+            <a href="#">
+                <span class="nav-icon">◎</span>
+                <span>Orçamento</span>
+            </a>
+
+            <a href="#">
+                <span class="nav-icon">♜</span>
+                <span>Metas</span>
+            </a>
+
+            <a href="{% url 'category_management' %}">
+                <span class="nav-icon">⚙</span>
+                <span>Categorias</span>
+            </a>
+
         </nav>
 
+        <div class="sidebar-bottom">
 
-        <div class="sidebar-logout">
-            <form method="POST" action="{% url 'logout' %}">
+            <form method="POST" action="{% url 'logout' %}" class="logout-form">
                 {% csrf_token %}
                 <button type="submit">
-                    ↪ <span>Sair da conta</span>
+                    <span>↪</span> Sair da conta
                 </button>
             </form>
-        </div>
 
+        </div>
     </aside>
 
+
+    <!-- MAIN AREA -->
     <main class="main-content">
 
+        <!-- HEADER -->
         <header class="topbar">
-            <div>
-                <h1>Olá, {{ display_user.first_name|default:display_user.username }} 👋</h1>
+
+            <div class="welcome">
+                <h1>Bom dia! 👋</h1>
                 <p>Seu dinheiro, sob controle.</p>
             </div>
 
-            <div class="profile">
-                <span class="notification">♧</span>
+            <div class="topbar-right">
+
                 <div class="avatar">
                     {{ display_user.first_name|default:display_user.username|first|upper }}
                 </div>
+
             </div>
         </header>
 
+
+        <!-- ADMIN NOTICE -->
         {% if is_admin_view %}
             <div class="admin-view-notice">
                 <p>
                     Você está visualizando a conta de
-                    <strong>{{ display_user.get_full_name|default:display_user.username }}</strong>
+                    <strong>
+                        {{ display_user.get_full_name|default:display_user.username }}
+                    </strong>
                     como administrador.
                 </p>
 
@@ -72,43 +578,296 @@
             </div>
         {% endif %}
 
-        <!-- New transaction button -->
-        {% if not is_admin_view %}
-            <div class="dashboard-actions">
-                <a href="{% url 'transaction_create' %}" class="primary-link">
-                    + Nova movimentação
-                </a>
-            </div>
-        {% endif %}
 
+        <!-- DASHBOARD GRID -->
         <section class="dashboard-grid">
 
-            <div class="balance-card">
-                <div>
-                    <p class="card-label">Saldo disponível</p>
-                    <h2>R$ {{ balance|floatformat:2 }}</h2>
-                    <p class="positive">↗ 12% em relação ao mês passado</p>
+
+            <!-- 1. BALANCE -->
+            <article class="balance-card">
+
+                <div class="balance-content">
+                    <p class="card-eyebrow">Saldo disponível</p>
+
+                    <h2>R$ {{ balance|floatformat:2|localize }}</h2>
+
+                    <p class="balance-caption">
+                        <span>↗</span>
+                        Seu resumo financeiro
+                    </p>
                 </div>
-                <div class="wallet-icon">▰</div>
+
+                <div class="wallet-illustration" aria-hidden="true">
+                    ▰
+                </div>
+
+            </article>
+
+
+            <!-- 2. CHART -->
+            <article class="panel chart-panel">
+
+                <div class="panel-heading">
+                    <h3>Despesas dos últimos 6 meses</h3>
+                    <span class="period-label">6 meses⌄</span>
+                </div>
+
+                <div class="chart-placeholder">
+
+                    <div class="chart-y-labels">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <div class="chart-area">
+
+                        <div class="chart-grid-lines">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                        <div class="chart-empty-message">
+                            <span>▥</span>
+                            <strong>Seu gráfico aparecerá aqui</strong>
+                            <p>
+                                Registre suas despesas para acompanhar
+                                sua evolução mensal.
+                            </p>
+                        </div>
+
+                        <div class="chart-months">
+                            <span>Jul</span>
+                            <span>Ago</span>
+                            <span>Set</span>
+                            <span>Out</span>
+                            <span>Nov</span>
+                            <span>Dez</span>
+                        </div>
+
+                    </div>
+                </div>
+
+            </article>
+
+
+            <!-- 3. INCOME + EXPENSES -->
+            <div class="summary-group">
+
+                <article class="summary-card income">
+
+                    <div class="summary-icon">↗</div>
+
+                    <div>
+                        <p>Entradas</p>
+                        <h3>R$ {{ monthly_income|floatformat:2|localize }}</h3>
+                    </div>
+
+                </article>
+
+                <article class="summary-card expenses">
+
+                    <div class="summary-icon">↗</div>
+
+                    <div>
+                        <p>Despesas</p>
+                        <h3>R$ {{ monthly_expenses|floatformat:2|localize }}</h3>
+                    </div>
+
+                </article>
+
             </div>
 
-            <div class="summary-card income">
-                <div class="summary-icon">↙</div>
-                <div>
-                    <p>Entradas</p>
-                    <h3>R$ {{ monthly_income|floatformat:2 }}</h3>
-                </div>
-            </div>
 
-            <div class="summary-card expenses">
-                <div class="summary-icon">↗</div>
-                <div>
-                    <p>Despesas</p>
-                    <h3>R$ {{ monthly_expenses|floatformat:2 }}</h3>
-                </div>
-            </div>
+            <!-- 4. CATEGORY BREAKDOWN -->
+            <article class="panel category-panel">
 
-            <section class="panel transactions">
+                <div class="panel-heading">
+                    <h3>Despesas por categoria</h3>
+
+                    <a href="{% url 'category_management' %}">
+                        Ver detalhes →
+                    </a>
+                </div>
+
+                <div class="category-breakdown">
+
+                    {% if category_expenses %}
+
+                        <!-- DONUT CHART -->
+                        <div class="category-chart-side">
+
+                            <div class="category-donut"
+                                 style="background: conic-gradient({% for item in category_expenses %}{{ item.color }} {{ item.start_angle }}deg {{ item.end_angle }}deg{% if not forloop.last %}, {% endif %}{% endfor %});">
+
+                                <div class="donut-center">
+                                    <strong>R$ {{ monthly_expenses|floatformat:2|localize }}</strong>
+                                    <span>Total</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- CATEGORY NAMES -->
+                        <div class="category-legend">
+
+                            {% for item in category_expenses %}
+
+                                <div class="category-legend-item">
+
+                                    <span class="category-color-dot"
+                                          style="background-color: {{ item.color }};">
+                                    </span>
+
+                                    <span>{{ item.name }}</span>
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <!-- AMOUNTS SPENT -->
+                        <div class="category-amounts">
+
+                            {% for item in category_expenses %}
+
+                                <span class="category-amount">
+                                    R$ {{ item.total|floatformat:2|localize }}
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                        <!-- PERCENTAGES -->
+                        <div class="category-percentages">
+
+                            {% for item in category_expenses %}
+
+                                <span class="category-percentage">
+                                    {{ item.percentage|floatformat:1|localize }}%
+                                </span>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="category-empty">
+                            <strong>Nenhuma despesa cadastrada ainda</strong>
+                            <p>
+                                Quando você registrar despesas, a distribuição
+                                por categoria aparecerá aqui.
+                            </p>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+
+            <!-- 5. UPCOMING BILLS -->
+            <article class="panel bills-panel">
+
+                <div class="panel-heading">
+                    <h3>Contas a pagar</h3>
+
+                    {% if not is_admin_view %}
+                        <a href="{% url 'recurring_bill_list' %}">
+                            Ver todas →
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="bills-list">
+
+                    {% for bill in upcoming_bills|slice:":3" %}
+
+                        <div class="bill-row">
+
+                            <div class="bill-icon" aria-hidden="true">
+                                ▣
+                            </div>
+
+                            <div class="bill-info">
+
+                                <strong>{{ bill.description }}</strong>
+
+                                <small>
+                                    Vencimento: {{ bill.next_due_date|date:"d/m/Y" }}
+                                </small>
+
+                            </div>
+
+                            <div class="bill-right">
+
+                                <strong class="bill-amount">
+                                    R$ {{ bill.amount|floatformat:2|localize }}
+                                </strong>
+
+                                {% if not is_admin_view %}
+                                    <form
+                                        method="POST"
+                                        action="{% url 'recurring_bill_pay' bill.id %}"
+                                        class="bill-payment-form"
+                                        onsubmit="return confirm('Deseja marcar esta conta como paga?');"
+                                    >
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="checkbox"
+                                            class="bill-checkbox"
+                                            aria-label="Marcar {{ bill.description }} como paga"
+                                            onchange="
+                                                if (this.checked) {
+                                                    this.form.submit();
+                                                }
+                                            "
+                                        >
+                                    </form>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="bill-empty">
+
+                            <div class="bill-empty-icon">✓</div>
+
+                            <strong>Nenhuma conta pendente!</strong>
+
+                            <p>
+                                Suas próximas contas aparecerão aqui.
+                            </p>
+
+                            {% if not is_admin_view %}
+                                <a href="{% url 'recurring_bill_create' %}" class="goal-button">
+                                    + Cadastrar conta fixa
+                                </a>
+                            {% endif %}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </article>
+
+
+            <!-- 6. RECENT TRANSACTIONS -->
+            <article class="panel transactions-panel">
 
                 <div class="panel-heading">
                     <h3>Últimas movimentações</h3>
@@ -120,112 +879,158 @@
                     {% endif %}
                 </div>
 
-                {% for transaction in recent_transactions %}
+                <div class="transactions-list">
 
-                    <div class="transaction">
+                    {% for transaction in recent_transactions %}
 
-                        <div class="transaction-icon">
+                        <div class="transaction">
+
+                            <div class="transaction-icon">
+                                {% if transaction.transaction_type == "income" %}
+                                    ↗
+                                {% else %}
+                                    ↘
+                                {% endif %}
+                            </div>
+
+                            <div class="transaction-info">
+
+                                <strong class="transaction-category">
+                                    {{ transaction.category.name|default:"Sem categoria" }}
+                                </strong>
+
+                                <span class="transaction-meta">
+                                    {{ transaction.date|date:"d/m/Y" }}
+                                    ·
+                                    {% if transaction.transaction_type == "income" %}
+                                        Receita
+                                    {% else %}
+                                        Despesa
+                                    {% endif %}
+                                </span>
+
+                            </div>
+
                             {% if transaction.transaction_type == "income" %}
-                                💰
+                                <strong class="income-value">
+                                    + R$ {{ transaction.amount|floatformat:2|localize }}
+                                </strong>
                             {% else %}
-                                💸
+                                <strong class="expense-value">
+                                    - R$ {{ transaction.amount|floatformat:2|localize }}
+                                </strong>
+                            {% endif %}
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="empty-transactions">
+                            <span>⇄</span>
+
+                            <strong>Nenhuma movimentação por enquanto</strong>
+
+                            <p>
+                                Suas receitas e despesas aparecerão aqui.
+                            </p>
+
+                            {% if not is_admin_view %}
+                                <a href="{% url 'transaction_create' %}">
+                                    + Adicionar movimentação
+                                </a>
                             {% endif %}
                         </div>
 
-                        <div class="transaction-info">
+                    {% endfor %}
 
-                            <strong class="transaction-category">
-                                {{ transaction.category.name|default:"Sem categoria" }}
-                            </strong>
+                </div>
 
-                            <span class="transaction-meta">
-                                {{ transaction.date|date:"d/m/Y" }}
-                                ·
-                                {% if transaction.transaction_type == "income" %}
-                                    Receita
-                                {% else %}
-                                    Despesa
-                                {% endif %}
-                            </span>
+            </article>
 
-                        </div>
 
-                        {% if transaction.transaction_type == "income" %}
-                            <strong class="income-value">
-                                + R$ {{ transaction.amount|floatformat:2 }}
-                            </strong>
-                        {% else %}
-                            <strong class="expense-value">
-                                − R$ {{ transaction.amount|floatformat:2 }}
-                            </strong>
-                        {% endif %}
-
-                    </div>
-
-                {% empty %}
-
-                    <p>Você ainda não possui movimentações cadastradas.</p>
-
-                {% endfor %}
-
-            </section>
-
-            <section class="panel budget">
+            <!-- 7. MONTHLY BUDGET + SAVINGS GOALS -->
+            <article class="panel budget-panel">
 
                 <div class="panel-heading">
                     <h3>Seu orçamento mensal</h3>
-                    <a href="#">Detalhes →</a>
+                    <a href="#">Ver detalhes →</a>
                 </div>
 
                 {% if monthly_budget > 0 %}
 
-                    <div class="budget-progress">
+                    <div class="budget-content">
 
-                        <div
-                            class="progress-circle"
-                            style="background: conic-gradient(var(--blue-dark) {{ progress_percentage }}%, #E5F2FC 0);"
-                        >
+                        <div class="progress-circle"
+                             style="--progress: {{ progress_percentage }}%;">
                             <span>{{ budget_percentage }}%</span>
                         </div>
 
-                        <div>
+                        <div class="budget-info">
+
                             <strong>
-                                R$ {{ monthly_expenses|floatformat:2 }} gastos
+                                R$ {{ monthly_expenses|floatformat:2|localize }} gastos
                             </strong>
 
                             <p>
-                                de R$ {{ monthly_budget|floatformat:2 }}
+                                de R$ {{ monthly_budget|floatformat:2|localize }}
                             </p>
+
                         </div>
 
                     </div>
 
                     <div class="progress-bar">
-                        <div
-                            class="progress-fill"
-                            style="width: {{ progress_percentage }}%;"
-                        ></div>
+                        <div class="progress-fill"
+                             style="width: {{ progress_percentage }}%;">
+                        </div>
                     </div>
 
                     {% if budget_percentage > 100 %}
-                        <p class="budget-message">
-                            ⚠️ Você ultrapassou seu orçamento mensal.
+                        <p class="budget-message warning">
+                            Você ultrapassou seu orçamento mensal.
                         </p>
                     {% else %}
                         <p class="budget-message">
-                            ✨ Você está dentro do seu orçamento!
+                            Você está dentro do seu orçamento!
                         </p>
                     {% endif %}
 
                 {% else %}
 
-                    <p class="budget-message">
-                        Você ainda não definiu um orçamento para este mês.
-                    </p>
+                    <div class="budget-empty">
+
+                        <div class="budget-empty-icon">◎</div>
+
+                        <strong>Defina seu limite mensal</strong>
+
+                        <p>
+                            Estabeleça um orçamento para acompanhar
+                            seus gastos e manter suas finanças organizadas.
+                        </p>
+
+                    </div>
 
                 {% endif %}
 
-            </section>
+                <div class="goal-content">
+                    <div class="goal-icon">☆</div>
+
+                    <div class="goal-info">
+                        <strong>Comece a planejar seus sonhos!</strong>
+                        <p>
+                            Crie uma meta financeira e acompanhe
+                            seu progresso até alcançá-la.
+                        </p>
+                    </div>
+                </div>
+
+                {% if not is_admin_view %}
+                    <a href="#" class="goal-button">
+                        + Criar nova meta
+                    </a>
+                {% endif %}
+
+            </article>
 
         </section>
 
@@ -233,11 +1038,30 @@
 
 </div>
 
+
+<!-- MOBILE BOTTOM NAVIGATION -->
 <nav class="mobile-nav">
-    <a href="#" class="selected">⌂<span>Início</span></a>
-    <a href="{% url 'transaction_list' %}">⇄<span>Movimentações</span></a>
-    <a href="#">▥<span>Relatórios</span></a>
-    <a href="#">☰<span>Mais</span></a>
+
+    <a href="{% url 'dashboard' %}" class="selected">
+        <span>⌂</span>
+        <small>Início</small>
+    </a>
+
+    <a href="{% url 'transaction_list' %}">
+        <span>⇄</span>
+        <small>Movimentações</small>
+    </a>
+
+    <a href="#">
+        <span>▥</span>
+        <small>Relatórios</small>
+    </a>
+
+    <a href="{% url 'category_management' %}">
+        <span>☰</span>
+        <small>Mais</small>
+    </a>
+
 </nav>
 
 </body>

@@ -74,9 +74,24 @@ class RecurringBill(models.Model):
     )
     start_date = models.DateField()
     next_due_date = models.DateField()
-    end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+
+        if self.category_id:
+            if self.category.user_id != self.user_id:
+                raise ValidationError({
+                    "category": "Categoria não pertence a este usuário."
+                })
+
+            if self.category.transaction_type != Category.EXPENSE:
+                raise ValidationError({
+                    "category": (
+                        "Contas fixas precisam de uma categoria de despesa."
+                    )
+                })
 
     def __str__(self):
         return self.description
@@ -118,6 +133,10 @@ class Transaction(models.Model):
         blank=True,
         related_name="transactions"
     )
+    recurring_due_date = models.DateField(
+        null=True,
+        blank=True
+    )
     description = models.CharField(
         max_length=200,
         blank=True,
@@ -152,6 +171,16 @@ class Transaction(models.Model):
             models.Index(fields=["user", "date"]),
             models.Index(fields=["user", "transaction_type", "date"]),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recurring_bill", "recurring_due_date"],
+                condition=models.Q(
+                    recurring_bill__isnull=False,
+                    recurring_due_date__isnull=False,
+                ),
+                name="unique_recurring_bill_occurrence",
+            )
+        ]
 
     def clean(self):
         super().clean()
@@ -179,12 +208,32 @@ class Transaction(models.Model):
                 )
 
             if self.recurring_bill.user_id != self.user_id:
-                raise ValidationError(
-                    {
-                        "recurring_bill":
+                raise ValidationError({
+                    "recurring_bill": (
                         "Conta recorrente não pertence a este usuário."
-                    }
+                    )
+                })
+
+            if self.transaction_type != self.EXPENSE:
+                raise ValidationError({
+                    "transaction_type": (
+                        "Uma conta fixa deve ser uma despesa."
+                    )
+                })
+
+            if not self.recurring_due_date:
+                raise ValidationError({
+                    "recurring_due_date": (
+                        "Informe o vencimento desta conta recorrente."
+                    )
+                })
+
+        elif self.recurring_due_date:
+            raise ValidationError({
+                "recurring_due_date": (
+                    "Informe uma conta recorrente para este vencimento."
                 )
+            })
 
     def __str__(self):
         if self.description:
